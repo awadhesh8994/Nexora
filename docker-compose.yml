@@ -1,0 +1,35 @@
+# Local/demo stack. For real production use managed MongoDB (Atlas, replica set with auth),
+# managed Redis, S3 storage and TLS (see DEPLOYMENT.md).
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck: { test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"], interval: 5s, timeout: 5s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+  server:
+    build: ./server
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/connectsphere
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}   # set true when serving over HTTPS
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:5000/api/ready"], interval: 10s, timeout: 5s, retries: 10 }
+    restart: unless-stopped
+    # Scale out with:  docker compose up -d --scale server=3   (then: docker compose restart client)
+  client:
+    build: ./client
+    ports: ["8080:80"]
+    depends_on: [server]
+    restart: unless-stopped
+volumes:
+  mongo-data:
+  uploads:

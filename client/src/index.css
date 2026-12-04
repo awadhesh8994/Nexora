@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #0a0e1a;
+  --color-panel: #0e1424;
+  --color-surface: #141b2e;
+  --color-raised: #1b2440;
+  --color-line: #222c47;
+  --color-ink: #e8ecf8;
+  --color-mute: #98a2bf;
+  --color-faint: #66708f;
+  --color-brand: #5eead4;
+  --color-brand-dim: #134e4a;
+  --color-amber: #f5b84b;
+  --color-danger: #f26d7d;
+  --color-ok: #3ddc97;
+}
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+::selection { background: color-mix(in srgb, var(--color-brand) 35%, transparent); }
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+.input:focus-visible, textarea:focus-visible { outline: none; }
+@keyframes flash { 0%,60% { background: color-mix(in srgb, var(--color-brand) 22%, transparent); } 100% { background: transparent; } }
+.flash { animation: flash 2.2s ease-out; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 9px; border: 2px solid transparent; background-clip: padding-box; }
+
+@layer components {
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-faint outline-none transition;
+  }
+  .input:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 18%, transparent); }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none;
+  }
+  .btn-primary { @apply bg-brand text-[#04201c] hover:brightness-110 active:brightness-95; }
+  .btn-ghost { @apply text-mute hover:bg-raised hover:text-ink; }
+  .btn-outline { @apply border border-line text-ink hover:bg-raised; }
+  .btn-danger { @apply bg-danger/15 text-danger hover:bg-danger/25; }
+  .icon-btn { @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-mute hover:bg-raised hover:text-ink transition cursor-pointer; }
+  .label { @apply mb-1.5 block text-[13px] font-semibold text-mute; }
+  .field-error { @apply mt-1 text-[12.5px] text-danger; }
+}
+
+/* The one expressive moment: the orbiting sphere on the auth screens */
+@keyframes orbit { to { transform: rotate(360deg); } }
+@keyframes pulse-ring { 0%,100% { opacity: .35; transform: scale(1); } 50% { opacity: .7; transform: scale(1.06); } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+.pop { animation: pop .14s ease-out; }
+@keyframes dots { 0%,80%,100% { opacity: .25; } 40% { opacity: 1; } }
+.typing-dot { animation: dots 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay: .15s; }
+.typing-dot:nth-child(3) { animation-delay: .3s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
