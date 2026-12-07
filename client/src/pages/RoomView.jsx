@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { BellOff, Hash, Info, Lock, Menu, Pin, Users } from 'lucide-react';
+import { BellOff, Hash, Info, Lock, Menu, Pin, Users, Eye } from 'lucide-react';
 import { ago } from '../lib/format';
 import { useAuth } from '../store/auth';
 import { useWs, useStatus, usePeople, conversationTitle } from '../hooks/useWs';
@@ -15,11 +15,41 @@ import Composer from '../components/Composer';
 
 function JoinBar({ channel }) {
   const { refetch } = useWs();
-  const join = useMutation({ mutationFn: () => api.post(`/channels/${channel.id}/join`), onSuccess: async () => { await refetch(); useChat.getState().loadRoom('channel', channel.id); }, onError: (e) => toast(errMsg(e), 'error') });
+  const join = useMutation({
+    mutationFn: () => api.post(`/channels/${channel.id}/join`),
+    onSuccess: async () => { await refetch(); useChat.getState().loadRoom('channel', channel.id); },
+    onError: (e) => toast(errMsg(e), 'error'),
+  });
   return (
-    <div className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
-      <p className="text-mute">You are previewing <b className="text-ink">#{channel.name}</b>. Join to post, react and get notifications.</p>
-      {channel.isPrivate ? null : <button className="btn btn-primary" onClick={() => join.mutate()} disabled={join.isPending}>Join channel</button>}
+    <div className="mx-4 mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-sm sm:px-4">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-raised text-mute">
+        <Eye size={18} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-bold text-ink">
+          You’re previewing <span className="text-mute">#{channel.name}</span>
+        </p>
+        <p className="text-[13px] text-mute">
+          {channel.isPrivate ? 'This channel is private. Ask a member to add you.' : 'Join to post, react and get notifications.'}
+        </p>
+      </div>
+      {!channel.isPrivate && (
+        <button className="btn btn-primary" onClick={() => join.mutate()} disabled={join.isPending}>
+          {join.isPending ? 'Joining…' : 'Join channel'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function RoomIntro({ icon: Icon, title, children }) {
+  return (
+    <div className="mb-2 max-w-xl">
+      <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-raised text-ink">
+        <Icon size={24} />
+      </span>
+      <h2 className="mb-1 text-2xl font-extrabold tracking-tight text-ink">{title}</h2>
+      <p className="text-[14px] leading-relaxed text-mute">{children}</p>
     </div>
   );
 }
@@ -65,28 +95,78 @@ export default function RoomView({ type }) {
 
   const title = type === 'channel' ? room.name : conversationTitle(room, membersById, me.id);
   const info = (tab) => openPanel({ type: 'info', roomType: type, roomId: id, tab });
-  const subtitle = type === 'channel' ? room.topic : other ? (other.statusText || (otherStatus === 'offline' ? (otherSeen ? `Last seen ${ago(otherSeen)}` : 'Offline') : otherStatus === 'busy' ? 'Do not disturb' : otherStatus === 'away' ? 'Away' : 'Active now')) : `${room.participants.length} people`;
+  const memberCount = type === 'channel' ? room.members.length : room.participants.length;
+  const infoOpen = panel?.type === 'info';
+
+  const statusLabel = otherStatus === 'offline'
+    ? (otherSeen ? `Last seen ${ago(otherSeen)}` : 'Offline')
+    : otherStatus === 'busy' ? 'Do not disturb'
+    : otherStatus === 'away' ? 'Away'
+    : 'Active now';
+  const subtitle = type === 'channel' ? room.topic : other ? (other.statusText || statusLabel) : `${room.participants.length} people`;
+  const isLive = other && !other.statusText && (otherStatus === 'online' || statusLabel === 'Active now');
 
   return (
     <div key={key} className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4">
+      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur sm:px-4">
         <button className="icon-btn lg:hidden" onClick={() => setSidebar(true)} aria-label="Open navigation"><Menu size={19} /></button>
+
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          {type === 'channel' ? (room.isPrivate ? <Lock size={17} className="shrink-0 text-mute" /> : <Hash size={19} className="shrink-0 text-mute" />) : other ? <Avatar user={other} size={28} status={otherStatus} /> : <Users size={18} className="text-mute" />}
-          <h1 className="truncate text-[16px] font-extrabold tracking-tight">{title}</h1>
-          {muted && <BellOff size={14} className="shrink-0 text-faint" aria-label="Muted" />}
-          {subtitle && <button onClick={() => info('about')} className="hidden min-w-0 cursor-pointer truncate border-l border-line pl-3 text-[13px] text-mute hover:text-ink md:block">{subtitle}</button>}
+          {type === 'channel' ? (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-raised text-mute">
+              {room.isPrivate ? <Lock size={16} /> : <Hash size={18} />}
+            </span>
+          ) : other ? (
+            <Avatar user={other} size={30} status={otherStatus} />
+          ) : (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-raised text-mute"><Users size={17} /></span>
+          )}
+
+          <div className="min-w-0 leading-tight">
+            <div className="flex items-center gap-1.5">
+              <h1 className="truncate text-[15px] font-extrabold tracking-tight">{title}</h1>
+              {muted && <BellOff size={13} className="shrink-0 text-faint" aria-label="Muted" title="Muted" />}
+            </div>
+            {subtitle && (
+              <button
+                onClick={() => info('about')}
+                title={subtitle}
+                className={`block max-w-full cursor-pointer truncate text-left text-[12px] hover:text-ink ${isLive ? 'text-ink/70' : 'text-mute'}`}
+              >
+                {subtitle}
+              </button>
+            )}
+          </div>
         </div>
-        <button className="icon-btn" onClick={() => info('pinned')} aria-label="Pinned messages" title="Pinned messages"><Pin size={17} /></button>
-        <button className="btn btn-ghost !px-2.5 !py-1.5" onClick={() => info('members')} aria-label="Members"><Users size={17} /><span className="text-[13px]">{type === 'channel' ? room.members.length : room.participants.length}</span></button>
-        <button className={`icon-btn ${panel?.type === 'info' ? '!bg-raised !text-ink' : ''}`} onClick={() => info('about')} aria-label="Details" title="Details"><Info size={18} /></button>
+
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button className="icon-btn" onClick={() => info('pinned')} aria-label="Pinned messages" title="Pinned messages"><Pin size={17} /></button>
+          <button className="btn btn-ghost !gap-1.5 !px-2.5 !py-1.5" onClick={() => info('members')} aria-label={`Members (${memberCount})`} title="Members">
+            <Users size={17} />
+            <span className="text-[13px] font-semibold tabular-nums">{memberCount}</span>
+          </button>
+          <span className="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
+          <button
+            className={`icon-btn ${infoOpen ? '!bg-raised !text-ink' : ''}`}
+            onClick={() => info('about')}
+            aria-label="Details"
+            aria-pressed={infoOpen}
+            title="Details"
+          >
+            <Info size={18} />
+          </button>
+        </div>
       </header>
 
       <MessageList
         type={type} id={id}
         emptyHint={type === 'channel'
-          ? <><h2 className="mb-1 text-2xl font-extrabold tracking-tight text-ink"># {room.name}</h2><p>This is the beginning of the channel{room.topic ? `: ${room.topic.replace(/\.$/, '')}` : ''}. Say hello 👋</p></>
-          : <><h2 className="mb-1 text-2xl font-extrabold tracking-tight text-ink">{title}</h2><p>This is the start of your conversation. Messages here are only visible to the people in it.</p></>}
+          ? <RoomIntro icon={room.isPrivate ? Lock : Hash} title={`Welcome to #${room.name}`}>
+              {room.topic ? `${room.topic.replace(/\.$/, '')}. ` : ''}This is the start of the channel. Say hello 👋
+            </RoomIntro>
+          : <RoomIntro icon={other ? Users : Users} title={title}>
+              This is the start of your conversation. Messages here are only visible to the people in it.
+            </RoomIntro>}
       />
 
       {joined ? (
