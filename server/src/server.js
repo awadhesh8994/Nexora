@@ -9,7 +9,7 @@ import { startJobs } from './jobs/queues.js';
 
 const app = createApp();
 const server = http.createServer(app);
-server.keepAliveTimeout = 65_000; // longer than typical load balancer idle timeouts
+server.keepAliveTimeout = 65_000; 
 server.headersTimeout = 66_000;
 
 await connectDb();
