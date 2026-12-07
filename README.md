@@ -1,3 +1,4 @@
-# ConnectSphere
+# Nexora
 
-Real-time team collaboration (Slack-style) on the MERN stack with Socket.IO. Dark UI, workspaces, channels, DMs, threads, reactions, files, search, presence, notifications and an admin dashboard. Built to run as several stateless instances behind a load balancer.
+
+A full-stack, Slack-inspired team collaboration platform built with the MERN stack and Socket.IO, enabling seamless real-time communication and teamwork. Features include multi-workspace management, public and private channels, direct messaging, threaded conversations, emoji reactions, file sharing, message search, online presence, real-time notifications, and an admin dashboard. Designed with a modern dark-themed UI and a scalable, stateless backend architecture that supports multiple server instances behind a load balancer.
